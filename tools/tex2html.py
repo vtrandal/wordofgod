@@ -261,6 +261,13 @@ class Converter:
         elif name == "vref":
             arg, i = read_group(s, i)
             out.append(f'<span class="vref">({self.inline(arg)})</span>')
+        elif name == "textsuperscript":
+            arg, i = read_group(s, i)
+            out.append(f"<sup>{self.inline(arg)}</sup>")
+        elif name == "hypertarget":
+            target, i = read_group(s, i)
+            arg, i = read_group(s, i)
+            out.append(f'<span id="{html.escape(target.strip())}">{self.inline(arg)}</span>')
         elif name == "href":
             url, i = read_group(s, i)
             arg, i = read_group(s, i)

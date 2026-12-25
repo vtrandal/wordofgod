@@ -261,6 +261,9 @@ class Converter:
         elif name == "textsc":
             arg, i = read_group(s, i)
             out.append(f'<span class="sc">{self.inline(arg)}</span>')
+        elif name == "texthebrew":
+            arg, i = read_group(s, i)
+            out.append(f'<span lang="he" dir="rtl">{self.inline(arg)}</span>')
         elif name == "textgreek":
             arg, i = read_group(s, i)
             out.append(f'<span lang="el">{self.inline(arg)}</span>')

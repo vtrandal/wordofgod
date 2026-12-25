@@ -149,6 +149,9 @@ class Converter:
         # a paper can ask for links without underlines with the comment line
         # "% html: no-link-underline" anywhere in its source
         self.no_link_underline = bool(re.search(r"^%\s*html:\s*no-link-underline\s*$", tex, re.M))
+        # "% html: silent-superscripts" keeps superscripts visible but hidden
+        # from screen readers, so marks such as fragment letters are not read aloud
+        self.silent_sup = bool(re.search(r"^%\s*html:\s*silent-superscripts\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
         preamble, sep, rest = tex.partition("\\begin{document}")
@@ -266,7 +269,8 @@ class Converter:
             out.append(f'<span class="vref">({self.inline(arg)})</span>')
         elif name == "textsuperscript":
             arg, i = read_group(s, i)
-            out.append(f"<sup>{self.inline(arg)}</sup>")
+            hidden = ' aria-hidden="true"' if self.silent_sup else ""
+            out.append(f"<sup{hidden}>{self.inline(arg)}</sup>")
         elif name == "hypertarget":
             target, i = read_group(s, i)
             arg, i = read_group(s, i)
@@ -274,7 +278,11 @@ class Converter:
         elif name == "href":
             url, i = read_group(s, i)
             arg, i = read_group(s, i)
-            out.append(f'<a href="{html.escape(url.strip().replace(chr(92) + "#", "#"))}">{self.inline(arg)}</a>')
+            # a link that holds only a silent superscript is hidden from screen
+            # readers and taken out of the tab order, as WAI-ARIA requires
+            only_sup = self.silent_sup and re.fullmatch(r"\\textsuperscript\{[^{}]*\}", arg.strip())
+            extra = ' aria-hidden="true" tabindex="-1"' if only_sup else ""
+            out.append(f'<a href="{html.escape(url.strip().replace(chr(92) + "#", "#"))}"{extra}>{self.inline(arg)}</a>')
         elif name == "ldots":
             out.append("\u2026")
         elif name == "cite":

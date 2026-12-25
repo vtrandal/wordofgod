@@ -146,6 +146,9 @@ def plain_text(fragment):
 
 class Converter:
     def __init__(self, tex, pdf_name, version_def=""):
+        # a paper can ask for links without underlines with the comment line
+        # "% html: no-link-underline" anywhere in its source
+        self.no_link_underline = bool(re.search(r"^%\s*html:\s*no-link-underline\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
         preamble, sep, rest = tex.partition("\\begin{document}")
@@ -575,7 +578,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}\n</style>",
+            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",

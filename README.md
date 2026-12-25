@@ -35,6 +35,15 @@ The longer paper of the same title. It proves the ten claims of its abstract one
 
 A one-page paper told in fragments of the King James Version, joined by as few words of the author's own as possible. It tells the story of Prophecy Fulfilled or Mystery Revealed? in one paragraph: faith in what God has said, the Saviour promised to Israel, the mystery revealed to Paul, the new covenant still waiting for the remnant of Jacob, and the promise God makes to us today. Each numbered reference links to the companion page, which gives every verse behind that reference word for word.
 
+## Faith Comes by Hearing: translated from the Textus Receptus
+
+- [Read online](Faith-Comes-by-Hearing-TR.html) (best for phones and for listening)
+- [Read the PDF](Faith-Comes-by-Hearing-TR.pdf)
+- [LaTeX source](Faith-Comes-by-Hearing-TR.tex)
+- [The Scripture behind each reference, with the Greek and Hebrew](Faith-Comes-by-Hearing-TR-Scripture.html) ([PDF](Faith-Comes-by-Hearing-TR-Scripture.pdf), [LaTeX source](Faith-Comes-by-Hearing-TR-Scripture.tex))
+
+The same paper as Faith Comes by Hearing, told in fragments of the author's own translation from the Textus Receptus (Scrivener's 1894 edition) and, for two Old Testament verses, from the Masoretic Text (the Westminster Leningrad Codex), instead of the King James Version. The companion page shows each verse in the original language above its English.
+
 ## Rebuilding the online editions
 
 Each HTML page is generated from its paper's LaTeX source. After editing a paper, run the converter on it, for example:

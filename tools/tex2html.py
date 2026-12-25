@@ -491,7 +491,9 @@ class Converter:
             self.cites[key] = len(self.cites) + 1
             if not open_list:
                 start = self.cites[key]
-                parts.append('<ol class="refs">' if start == 1 else f'<ol class="refs" start="{start}">')
+                # the [n] labels come from a CSS counter, which ignores start, so a
+                # list that continues the numbering also resets the counter to match
+                parts.append('<ol class="refs">' if start == 1 else f'<ol class="refs" start="{start}" style="counter-reset: ref {start - 1}">')
                 open_list = True
             parts.append(f'<li id="ref-{html.escape(key)}">{self.inline(item[i:]).strip()}</li>')
             k += 2

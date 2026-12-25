@@ -248,7 +248,7 @@ class Converter:
         return TIE_RE.sub(lambda m: '<span class="nw">' + m.group(0).replace("\u00a0", " ") + "</span>", "".join(out))
 
     def command(self, name, s, i, out):
-        wrap = {"emph": "em", "textit": "em", "textbf": "strong"}
+        wrap = {"emph": "em", "textit": "em", "textbf": "strong", "underline": "u"}
         if name in wrap:
             arg, i = read_group(s, i)
             out.append(f"<{wrap[name]}>{self.inline(arg)}</{wrap[name]}>")
@@ -450,12 +450,31 @@ class Converter:
         ident = self.make_id("References")
         self.toc.append((1, "", "References", ident))
         self.out.append(f'<h2 id="{ident}">References</h2>')
-        parts = ['<ol class="refs">']
-        for item in re.split(r"\\bibitem(?![a-zA-Z])", inner)[1:]:
+        # \refgroup{title} puts a title over the references that follow it
+        parts, open_list = [], False
+        tokens = re.split(r"(\\refgroup\{[^}]*\}|\\bibitem(?![a-zA-Z]))", inner)
+        k = 1
+        while k < len(tokens):
+            tok = tokens[k]
+            if tok.startswith("\\refgroup"):
+                if open_list:
+                    parts.append("</ol>")
+                    open_list = False
+                title = self.inline(tok[tok.index("{") + 1:-1])
+                parts.append(f'<h3 class="refgroup">{title}</h3>')
+                k += 2
+                continue
+            item = tokens[k + 1]
             key, i = read_group(item, 0)
             self.cites[key] = len(self.cites) + 1
+            if not open_list:
+                start = self.cites[key]
+                parts.append('<ol class="refs">' if start == 1 else f'<ol class="refs" start="{start}">')
+                open_list = True
             parts.append(f'<li id="ref-{html.escape(key)}">{self.inline(item[i:]).strip()}</li>')
-        parts.append("</ol>")
+            k += 2
+        if open_list:
+            parts.append("</ol>")
         self.out.append("\n".join(parts))
 
     # ---- whole document ------------------------------------------------

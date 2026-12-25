@@ -269,8 +269,12 @@ class Converter:
             out.append(f'<span class="vref">({self.inline(arg)})</span>')
         elif name == "textsuperscript":
             arg, i = read_group(s, i)
-            hidden = ' aria-hidden="true"' if self.silent_sup else ""
-            out.append(f"<sup{hidden}>{self.inline(arg)}</sup>")
+            if self.silent_sup:
+                # drawn by the stylesheet, so the mark is seen but is not part of
+                # the text: it cannot be selected, copied or spoken by Speak Selection
+                out.append(f'<sup class="mark" aria-hidden="true" data-mark="{html.escape(arg.strip())}"></sup>')
+            else:
+                out.append(f"<sup>{self.inline(arg)}</sup>")
         elif name == "hypertarget":
             target, i = read_group(s, i)
             arg, i = read_group(s, i)
@@ -586,7 +590,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\nsup.mark::before { content: attr(data-mark); }\nsup.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",

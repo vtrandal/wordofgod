@@ -153,6 +153,9 @@ class Converter:
         self.no_link_underline = bool(re.search(r"^%\s*html:\s*no-link-underline\s*$", tex, re.M))
         # "% html: silent-superscripts" keeps superscripts visible but hidden
         # from screen readers, so marks such as fragment letters are not read aloud
+        # "% html: flush-references" sets each reference entry flush with the left margin,
+        # its [n] label inline, instead of hanging the label in a column of its own
+        self.flush_refs = bool(re.search(r"^%\s*html:\s*flush-references\s*$", tex, re.M))
         self.silent_sup = bool(re.search(r"^%\s*html:\s*silent-superscripts\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
@@ -275,7 +278,16 @@ class Converter:
             num, i = read_group(s, i)
             title, i = read_group(s, i)
             num = html.escape(num.strip())
-            out.append(f'<span id="sec-{num}">{num}. <a href="#refs-{num}">{self.arrow(DOWN)} <u>{self.inline(title)}</u></a></span>')
+            # The heading is a flex row, so a wrapped heading lines up under the start of
+            # its own text (a hanging indent), not under the numeral at the left margin.
+            # A period and line break written after the heading are taken into it.
+            tail = ""
+            m = re.match(r"\.\s*\\\\\s*", s[i:])
+            if m:
+                tail, i = ".", i + m.end()
+            row = "display:flex;gap:0.3em"
+            out.append(f'<span id="sec-{num}" class="sechead" style="{row}"><span>{num}.</span>'
+                       f'<a href="#refs-{num}" style="{row}">{self.arrow(DOWN)}<span><u>{self.inline(title)}</u>{tail}</span></a></span>')
         elif name == "topic":
             # \topic{phrase}: the descriptive phrase after a reference, in smaller type
             arg, i = read_group(s, i)
@@ -510,8 +522,11 @@ class Converter:
                 if len(args) == 2:
                     # \refgroup{numeral}{title}: the title links back up to its section
                     num, title = html.escape(args[0]), self.inline(args[1])
-                    parts.append(f'<h3 class="refgroup" id="refs-{num}">{num}. <a href="#sec-{num}">'
-                                 f'{self.arrow(UP)} <u>{title}</u></a></h3>')
+                    # A flex row, as for the section headings, so a wrapped heading lines up
+                    # under the start of its own text with the same spacing after the numeral
+                    row = "display:flex;gap:0.3em"
+                    parts.append(f'<h3 class="refgroup" id="refs-{num}" style="{row}"><span>{num}.</span><a href="#sec-{num}" style="{row}">'
+                                 f'{self.arrow(UP)}<span><u>{title}</u></span></a></h3>')
                 else:
                     title = self.inline(args[0])
                     parts.append(f'<h3 class="refgroup">{title}</h3>')
@@ -623,7 +638,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",

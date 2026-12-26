@@ -96,7 +96,7 @@ BLOCK_RE = re.compile(
     | \\begin\{(?P<begin>[a-zA-Z*]+)\}
     | \\(?P<head>section\*?|subsection\*?|paragraph)(?=\s*\{)
     | \\(?P<cmd>appendix|label|addcontentsline|tableofcontents|newpage|clearpage
-               |thispagestyle|setlength|renewcommand)(?![a-zA-Z])
+               |thispagestyle|setlength|renewcommand|newgeometry)(?![a-zA-Z])
     """,
     re.X,
 )
@@ -418,6 +418,8 @@ class Converter:
                         self.toc.append(self.last_heading)
                 elif cmd in ("newpage", "clearpage"):
                     flush()
+                elif cmd == "newgeometry":
+                    _, pos = read_group(s, pos)  # page layout only; nothing to show in HTML
                 elif cmd == "thispagestyle":
                     _, pos = read_group(s, pos)
                 elif cmd == "setlength":

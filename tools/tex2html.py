@@ -276,6 +276,10 @@ class Converter:
             title, i = read_group(s, i)
             num = html.escape(num.strip())
             out.append(f'<span id="sec-{num}">{num}. <a href="#refs-{num}">{self.arrow(DOWN)} <u>{self.inline(title)}</u></a></span>')
+        elif name == "topic":
+            # \topic{phrase}: the descriptive phrase after a reference, in smaller type
+            arg, i = read_group(s, i)
+            out.append(f'<span class="topic" style="font-size:0.85em">{self.inline(arg)}</span>')
         elif name == "texthebrew":
             arg, i = read_group(s, i)
             out.append(f'<span lang="he" dir="rtl">{self.inline(arg)}</span>')

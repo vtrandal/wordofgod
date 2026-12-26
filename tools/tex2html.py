@@ -156,6 +156,8 @@ class Converter:
         # "% html: flush-references" sets each reference entry flush with the left margin,
         # its [n] label inline, instead of hanging the label in a column of its own
         self.flush_refs = bool(re.search(r"^%\s*html:\s*flush-references\s*$", tex, re.M))
+        # "% html: no-contents" leaves out the table of contents
+        self.no_contents = bool(re.search(r"^%\s*html:\s*no-contents\s*$", tex, re.M))
         self.silent_sup = bool(re.search(r"^%\s*html:\s*silent-superscripts\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
@@ -655,7 +657,7 @@ class Converter:
         ]
         if abstract:
             head.append('<section class="abstract">\n' + self.resolve("\n".join(abstract)) + "\n</section>")
-        return "\n".join(head) + "\n\n" + self.toc_html() + "\n\n" + content + "\n\n</article>\n</main>\n</body>\n</html>\n"
+        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + "\n\n</article>\n</main>\n</body>\n</html>\n"
 
 
 def main():

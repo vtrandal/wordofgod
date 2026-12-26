@@ -21,6 +21,8 @@ import pathlib
 import re
 import sys
 
+UP, DOWN = "\u2191", "\u2193"  # arrows for the links between headings and references
+
 CSS = """
 :root {
   color-scheme: light dark;
@@ -193,6 +195,13 @@ class Converter:
 
     # ---- inline text ---------------------------------------------------
 
+    def arrow(self, ch):
+        """An arrow drawn by the stylesheet when the paper asks for silent marks,
+        so it is seen but not selected or read aloud; otherwise plain text."""
+        if self.silent_sup:
+            return f'<span class="mark" aria-hidden="true" data-mark="{ch}"></span>'
+        return ch
+
     def inline(self, s):
         out, i, n = [], 0, len(s)
         while i < n:
@@ -261,6 +270,12 @@ class Converter:
         elif name == "textsc":
             arg, i = read_group(s, i)
             out.append(f'<span class="sc">{self.inline(arg)}</span>')
+        elif name == "sechead":
+            # \sechead{numeral}{title}: a section heading that links down to its references
+            num, i = read_group(s, i)
+            title, i = read_group(s, i)
+            num = html.escape(num.strip())
+            out.append(f'<span id="sec-{num}">{num}. <a href="#refs-{num}">{self.arrow(DOWN)} <u>{self.inline(title)}</u></a></span>')
         elif name == "texthebrew":
             arg, i = read_group(s, i)
             out.append(f'<span lang="he" dir="rtl">{self.inline(arg)}</span>')
@@ -477,7 +492,7 @@ class Converter:
         self.out.append(f'<h2 id="{ident}">References</h2>')
         # \refgroup{title} puts a title over the references that follow it
         parts, open_list = [], False
-        tokens = re.split(r"(\\refgroup\{[^}]*\}|\\bibitem(?![a-zA-Z]))", inner)
+        tokens = re.split(r"(\\refgroup\{[^}]*\}(?:\{[^}]*\})?|\\bibitem(?![a-zA-Z]))", inner)
         k = 1
         while k < len(tokens):
             tok = tokens[k]
@@ -485,8 +500,15 @@ class Converter:
                 if open_list:
                     parts.append("</ol>")
                     open_list = False
-                title = self.inline(tok[tok.index("{") + 1:-1])
-                parts.append(f'<h3 class="refgroup">{title}</h3>')
+                args = re.findall(r"\{([^}]*)\}", tok)
+                if len(args) == 2:
+                    # \refgroup{numeral}{title}: the title links back up to its section
+                    num, title = html.escape(args[0]), self.inline(args[1])
+                    parts.append(f'<h3 class="refgroup" id="refs-{num}">{num}. <a href="#sec-{num}">'
+                                 f'{self.arrow(UP)} <u>{title}</u></a></h3>')
+                else:
+                    title = self.inline(args[0])
+                    parts.append(f'<h3 class="refgroup">{title}</h3>')
                 k += 2
                 continue
             item = tokens[k + 1]
@@ -595,7 +617,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\nsup.mark::before { content: attr(data-mark); }\nsup.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",

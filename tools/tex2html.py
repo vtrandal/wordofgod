@@ -23,6 +23,21 @@ import sys
 
 UP, DOWN = "\u2191", "\u2193"  # arrows for the links between headings and references
 
+# Some viewers (in-app previews, for example) scroll to a link's destination
+# without setting the URL fragment, so CSS :target never applies there. This
+# script marks the destination with the class "landed" on every in-page click.
+LANDED_JS = """<script>
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  var el = document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+  if (!el) return;
+  document.querySelectorAll(".landed").forEach(function (x) { x.classList.remove("landed"); });
+  el.classList.add("landed");
+});
+</script>
+"""
+
 CSS = """
 :root {
   color-scheme: light dark;
@@ -158,6 +173,9 @@ class Converter:
         self.flush_refs = bool(re.search(r"^%\s*html:\s*flush-references\s*$", tex, re.M))
         # "% html: no-contents" leaves out the table of contents
         self.no_contents = bool(re.search(r"^%\s*html:\s*no-contents\s*$", tex, re.M))
+        # "% html: highlight-targets" tints whatever a link lands on (CSS :target),
+        # so the reader can see the destination at once
+        self.highlight_targets = bool(re.search(r"^%\s*html:\s*highlight-targets\s*$", tex, re.M))
         self.silent_sup = bool(re.search(r"^%\s*html:\s*silent-superscripts\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
@@ -323,6 +341,13 @@ class Converter:
             only_sup = self.silent_sup and re.fullmatch(r"\\textsuperscript\{[^{}]*\}", arg.strip())
             extra = ' aria-hidden="true" tabindex="-1"' if only_sup else ""
             out.append(f'<a href="{html.escape(url.strip().replace(chr(92) + "#", "#"))}"{extra}>{self.inline(arg)}</a>')
+        elif name == "hyperlink":
+            # \hyperlink{target}{text}: a link to a \hypertarget on the same page
+            target, i = read_group(s, i)
+            arg, i = read_group(s, i)
+            only_sup = self.silent_sup and re.fullmatch(r"\\textsuperscript\{[^{}]*\}", arg.strip())
+            extra = ' aria-hidden="true" tabindex="-1"' if only_sup else ""
+            out.append(f'<a href="#{html.escape(target.strip())}"{extra}>{self.inline(arg)}</a>')
         elif name == "ldots":
             out.append("\u2026")
         elif name == "cite":
@@ -640,7 +665,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",
@@ -657,7 +682,7 @@ class Converter:
         ]
         if abstract:
             head.append('<section class="abstract">\n' + self.resolve("\n".join(abstract)) + "\n</section>")
-        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + "\n\n</article>\n</main>\n</body>\n</html>\n"
+        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + "\n\n</article>\n</main>\n" + (LANDED_JS if self.highlight_targets else "") + "</body>\n</html>\n"
 
 
 def main():

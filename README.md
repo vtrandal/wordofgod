@@ -44,6 +44,14 @@ A one-page paper told in fragments of the King James Version, joined by as few w
 
 The same paper as Faith Comes by Hearing, told in fragments of the author's own translation from the Textus Receptus (Scrivener's 1894 edition) and, for two Old Testament verses, from the Masoretic Text (the Westminster Leningrad Codex), instead of the King James Version. The companion page shows each verse in the original language above its English.
 
+## "The Gospel of the Kingdom" and "The Gospel of the Grace of God"
+
+- [Read online](The-Gospel-of-the-Kingdom-and-of-Grace.html) (best for phones and for listening)
+- [Read the PDF](The-Gospel-of-the-Kingdom-and-of-Grace.pdf)
+- [LaTeX source](The-Gospel-of-the-Kingdom-and-of-Grace.tex)
+
+A tract that tells, in the order the events happened, how salvation moved from Israel's kingdom gospel to the gospel given to the body of Christ. Christ came exclusively to Israel, and salvation was through Israel and Israel's King. The twelve preached the kingdom, and the great commission sent the Jews to tell the world that their King had come. Israel's leaders rejected their risen Lord, the mystery was revealed to Paul, and the salvation of God was sent to the Gentiles to provoke Israel to jealousy, while the new covenant and its kingdom remain Israel's. The great commission is not binding on the body of Christ, which has the word of reconciliation. Every sentence is drawn from the King James Version, and each letter links to its verse in the reference list.
+
 ## Rebuilding the online editions
 
 Each HTML page is generated from its paper's LaTeX source. After editing a paper, run the converter on it, for example:

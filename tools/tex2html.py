@@ -218,6 +218,13 @@ class Converter:
 
     # ---- inline text ---------------------------------------------------
 
+    def numeral(self, num):
+        """A heading's Roman numeral, drawn by the stylesheet when the paper asks for
+        silent marks, so Speak Selection does not read it; otherwise plain text."""
+        if self.silent_sup:
+            return f'<span class="mark" aria-hidden="true" data-mark="{num}."></span>'
+        return f"<span>{num}.</span>"
+
     def arrow(self, ch):
         """An arrow drawn by the stylesheet when the paper asks for silent marks,
         so it is seen but not selected or read aloud; otherwise plain text."""
@@ -306,7 +313,7 @@ class Converter:
             if m:
                 tail, i = ".", i + m.end()
             row = "display:flex;gap:0.3em"
-            out.append(f'<span id="sec-{num}" class="sechead" style="{row}"><span>{num}.</span>'
+            out.append(f'<span id="sec-{num}" class="sechead" style="{row}">{self.numeral(num)}'
                        f'<a href="#refs-{num}" style="{row}">{self.arrow(DOWN)}<span><u>{self.inline(title)}</u>{tail}</span></a></span>')
         elif name == "topic":
             # \topic{phrase}: the descriptive phrase after a reference, in smaller type
@@ -552,7 +559,7 @@ class Converter:
                     # A flex row, as for the section headings, so a wrapped heading lines up
                     # under the start of its own text with the same spacing after the numeral
                     row = "display:flex;gap:0.3em"
-                    parts.append(f'<h3 class="refgroup" id="refs-{num}" style="{row}"><span>{num}.</span><a href="#sec-{num}" style="{row}">'
+                    parts.append(f'<h3 class="refgroup" id="refs-{num}" style="{row}">{self.numeral(num)}<a href="#sec-{num}" style="{row}">'
                                  f'{self.arrow(UP)}<span><u>{title}</u></span></a></h3>')
                 else:
                     title = self.inline(args[0])
@@ -589,7 +596,13 @@ class Converter:
             for key in (k.strip() for k in m.group(1).split(",")):
                 if key not in self.cites:
                     raise ConversionError(f"undefined \\cite{{{key}}}")
-                links.append(f'<a href="#ref-{html.escape(key)}">{self.cites[key]}</a>')
+                if self.silent_sup:
+                    # drawn by the stylesheet, so Speak Selection does not read the number
+                    links.append(f'<a href="#ref-{html.escape(key)}" class="mark" aria-hidden="true" tabindex="-1" data-mark="[{self.cites[key]}]"></a>')
+                else:
+                    links.append(f'<a href="#ref-{html.escape(key)}">{self.cites[key]}</a>')
+            if self.silent_sup:
+                return ", ".join(links)
             return "[" + ", ".join(links) + "]"
 
         text = re.sub("\x00REF:([^\x00]*)\x00", ref, text)

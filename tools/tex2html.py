@@ -175,6 +175,7 @@ def plain_text(fragment):
 # does not resize it.
 FIRST_SCREEN_CSS = """
 .first-screen { min-height: 100vh; min-height: 100svh; }
+html, body { overflow-anchor: none; }
 .fs-inner { padding-bottom: 1rem; }"""
 
 FIRST_SCREEN_JS = """<script>
@@ -217,6 +218,7 @@ FIRST_SCREEN_JS = """<script>
   }
   var pending;
   function apply() {
+    var atTop = window.scrollY <= 1;
     var vh = usedH;
     var h = vh, lo = min, hi = max, best = min;
     inner.style.fontSize = base + 'px';
@@ -237,6 +239,8 @@ FIRST_SCREEN_JS = """<script>
     main.style.fontSize = Math.max(best, base) + 'px';
     // page 1 is exactly the fitted height, so the space before the references stays the same
     s.style.minHeight = h + 'px';
+    // a page that was at the top stays at the top after the text is refitted
+    if (atTop && window.scrollY !== 0) window.scrollTo(0, 0);
   }
   fit(true);
   window.addEventListener('resize', function () { fit(false); });

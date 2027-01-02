@@ -170,8 +170,9 @@ def plain_text(fragment):
 # With "% html: first-screen", the title and the tract's text fill the first screen of the
 # device, like page 1 of the PDF, and the references begin one screen down. The text's type
 # grows or shrinks to fill the screen, between three quarters of and twice the normal size. It is
-# sized for the visible height and refitted when the width changes or the visible height changes
-# while the page is at the top (an in-app browser such as Messenger), so scrolling does not resize it.
+# fitted to the smallest visible height seen since the page opened, so a toolbar appearing while
+# reading (Messenger, or Safari's bars) cannot push the text off the first screen, and scrolling
+# does not resize it.
 FIRST_SCREEN_CSS = """
 .first-screen { min-height: 100vh; min-height: 100svh; }
 .fs-inner { padding-bottom: 1rem; }"""
@@ -181,7 +182,7 @@ FIRST_SCREEN_JS = """<script>
   var s = document.querySelector('.first-screen'), inner = s && s.querySelector('.fs-inner');
   if (!inner) return;
   var main = document.querySelector('main') || document.body, min;
-  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 2, lastW = 0;
+  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 2;
   min = base * 0.75;
   // measure the small viewport (Safari with its bars showing), which does not change while
   // scrolling, so the text is sized once and does not resize as the bars hide and show
@@ -195,15 +196,17 @@ FIRST_SCREEN_JS = """<script>
     if (window.visualViewport) h = Math.min(h, window.visualViewport.height);
     return Math.floor(h);
   }
-  var usedH = 0;
+  // the text is fitted to the smallest visible height seen since the page was opened (or
+  // reopened), after the browser has settled. A toolbar appearing later (Messenger, or Safari
+  // showing its bars) can only shrink that height, once; it never grows back while reading,
+  // so the text always fits the first screen and does not change size as you scroll
+  var usedH = 0, lastW = 0;
   function fit(force) {
     var w = window.innerWidth, vh = visible();
-    // refit when the width changes (rotation), or when the visible height changes while the page
-    // is at the top (an in-app browser showing or hiding its toolbar, or reopening the page);
-    // a change while scrolled (Safari hiding and showing its bars) does not refit, so
-    // scrolling never resizes the text
-    if (!force && w === lastW && (vh === usedH || window.scrollY > 5)) return;
-    lastW = w; usedH = vh;
+    if (force || w !== lastW) { lastW = w; usedH = vh; }
+    else if (vh < usedH) { usedH = vh; }
+    else return;
+    vh = usedH;
     var h = vh, lo = min, hi = max, best = min;
     inner.style.fontSize = base + 'px';
     inner.style.lineHeight = '';
@@ -226,9 +229,9 @@ FIRST_SCREEN_JS = """<script>
   window.addEventListener('resize', function () { fit(false); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { fit(false); });
   // reopening the page (going back to it in Messenger) restores it from memory; fit it again
-  window.addEventListener('pageshow', function () { fit(true); setTimeout(function () { fit(false); }, 500); });
-  setTimeout(function () { fit(false); }, 500);
-  setTimeout(function () { fit(false); }, 1500);
+  function settle() { setTimeout(function () { fit(true); }, 700); }
+  window.addEventListener('pageshow', function () { fit(true); settle(); });
+  settle();
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(true); }, 300); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(true); });
 })();

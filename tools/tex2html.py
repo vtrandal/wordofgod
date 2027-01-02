@@ -216,6 +216,8 @@ class Converter:
         self.highlight_targets = bool(re.search(r"^%\s*html:\s*highlight-targets\s*$", tex, re.M))
         self.silent_sup = bool(re.search(r"^%\s*html:\s*silent-superscripts\s*$", tex, re.M))
         self.back_links = bool(re.search(r"^%\s*html:\s*back-links\s*$", tex, re.M))
+        self.title_only = bool(re.search(r"^%\s*html:\s*title-only\s*$", tex, re.M))
+        self.pdf_link_at_end = bool(re.search(r"^%\s*html:\s*pdf-link-at-end\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
         preamble, sep, rest = tex.partition("\\begin{document}")
@@ -719,7 +721,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\nol.refs li.back::before { content: none; }\nol.refs li.back > a.num { margin-right: 0.3em; }" if self.back_links else "") + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\nol.refs li.back::before { content: none; }\nol.refs li.back > a.num { margin-right: 0.3em; }" if self.back_links else "") + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\nbody { margin-top: 0; }\nmain { padding-top: 0; }\nheader { margin-top: 0; margin-bottom: 0.75rem; }\nh1 { font-size: 1.5rem; margin: 0; padding-top: 0; text-decoration: underline; }" if self.title_only else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",
@@ -727,16 +729,21 @@ class Converter:
             "<header>",
             f"<h1>{title}</h1>",
         ]
-        if subtitle:
+        # "% html: title-only" shows just the title and the PDF link at the top of the page
+        title_only = self.title_only
+        if subtitle and not title_only:
             head.append(f'<p class="subtitle">{subtitle}</p>')
+        if not title_only:
+            head.append(f'<p class="byline">{byline}</p>')
+        # "% html: pdf-link-at-end" moves the PDF link from the top of the page to the very bottom
+        formats = f'<p class="formats">Also available as a <a href="{pdf}">PDF</a></p>'
         head += [
-            f'<p class="byline">{byline}</p>',
-            f'<p class="formats">Also available as a <a href="{pdf}">PDF</a></p>',
+            *([] if self.pdf_link_at_end else [formats]),
             "</header>",
         ]
         if abstract:
             head.append('<section class="abstract">\n' + self.resolve("\n".join(abstract)) + "\n</section>")
-        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + "\n\n</article>\n</main>\n" + (LANDED_JS if self.highlight_targets else "") + "</body>\n</html>\n"
+        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + ("\n\n" + formats if self.pdf_link_at_end else "") + "\n\n</article>\n</main>\n" + (LANDED_JS if self.highlight_targets else "") + "</body>\n</html>\n"
 
 
 def main():

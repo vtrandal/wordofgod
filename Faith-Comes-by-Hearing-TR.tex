@@ -27,8 +27,13 @@
 \setlength{\headheight}{14pt}
 \newcommand{\versesize}{\footnotesize}
 \newcommand{\topic}[1]{{\versesize #1}}
-\newcommand{\refgroup}[2]{\item[]\hskip-\leftmargin\hypertarget{refs-#1}{}#1.~\hyperlink{sec-#1}{$\uparrow$~\underline{#2}}}
-\newcommand{\sechead}[2]{\hypertarget{sec-#1}{}#1.~\hyperlink{refs-#1}{$\downarrow$~\underline{#2}}}
+% \brkul underlines each word separately so a long heading can wrap at the margin
+\makeatletter
+\newcommand{\brkul}[1]{\brkul@a#1 \@nil}
+\def\brkul@a#1 #2\@nil{\underline{\vphantom{Tgy}#1}\ifx\relax#2\relax\else\ \brkul@a#2\@nil\fi}
+\makeatother
+\newcommand{\refgroup}[2]{\item[]\hskip-\leftmargin\hypertarget{refs-#1}{}#1.~\hyperlink{sec-#1}{$\uparrow$~\brkul{#2}}}
+\newcommand{\sechead}[2]{\hypertarget{sec-#1}{}#1.~\hyperlink{refs-#1}{$\downarrow$~\brkul{#2}}}
 \begin{document}
 \raggedright
 

@@ -149,10 +149,11 @@ document.addEventListener("click", function (e) {
   var usedH = 0;
   function fit(force) {
     var w = window.innerWidth, vh = visible();
-    // refit when the width changes (rotation) or the visible height shrinks (an in-app browser
-    // showing its toolbar after loading); a growing height (Safari hiding its bars while
-    // scrolling) does not refit, so scrolling never resizes the text
-    if (!force && w === lastW && vh >= usedH) return;
+    // refit when the width changes (rotation), or when the visible height changes while the page
+    // is at the top (an in-app browser showing or hiding its toolbar, or reopening the page);
+    // a change while scrolled (Safari hiding and showing its bars) does not refit, so
+    // scrolling never resizes the text
+    if (!force && w === lastW && (vh === usedH || window.scrollY > 5)) return;
     lastW = w; usedH = vh;
     var h = vh, lo = min, hi = max, best = min;
     inner.style.fontSize = base + 'px';
@@ -175,6 +176,8 @@ document.addEventListener("click", function (e) {
   fit(true);
   window.addEventListener('resize', function () { fit(false); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { fit(false); });
+  // reopening the page (going back to it in Messenger) restores it from memory; fit it again
+  window.addEventListener('pageshow', function () { fit(true); setTimeout(function () { fit(false); }, 500); });
   setTimeout(function () { fit(false); }, 500);
   setTimeout(function () { fit(false); }, 1500);
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(true); }, 300); });

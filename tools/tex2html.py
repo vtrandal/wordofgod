@@ -170,8 +170,8 @@ def plain_text(fragment):
 # With "% html: first-screen", the title and the tract's text fill the first screen of the
 # device, like page 1 of the PDF, and the references begin one screen down. The text's type
 # grows or shrinks to fill the screen, between three quarters of and twice the normal size. It is
-# sized for the visible height and refitted only when the width changes or the visible height
-# shrinks (an in-app browser such as Messenger showing its toolbar), so scrolling does not resize it.
+# sized for the visible height and refitted when the width changes or the visible height changes
+# while the page is at the top (an in-app browser such as Messenger), so scrolling does not resize it.
 FIRST_SCREEN_CSS = """
 .first-screen { min-height: 100vh; min-height: 100svh; }
 .fs-inner { padding-bottom: 1rem; }"""
@@ -198,10 +198,11 @@ FIRST_SCREEN_JS = """<script>
   var usedH = 0;
   function fit(force) {
     var w = window.innerWidth, vh = visible();
-    // refit when the width changes (rotation) or the visible height shrinks (an in-app browser
-    // showing its toolbar after loading); a growing height (Safari hiding its bars while
-    // scrolling) does not refit, so scrolling never resizes the text
-    if (!force && w === lastW && vh >= usedH) return;
+    // refit when the width changes (rotation), or when the visible height changes while the page
+    // is at the top (an in-app browser showing or hiding its toolbar, or reopening the page);
+    // a change while scrolled (Safari hiding and showing its bars) does not refit, so
+    // scrolling never resizes the text
+    if (!force && w === lastW && (vh === usedH || window.scrollY > 5)) return;
     lastW = w; usedH = vh;
     var h = vh, lo = min, hi = max, best = min;
     inner.style.fontSize = base + 'px';
@@ -224,6 +225,8 @@ FIRST_SCREEN_JS = """<script>
   fit(true);
   window.addEventListener('resize', function () { fit(false); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { fit(false); });
+  // reopening the page (going back to it in Messenger) restores it from memory; fit it again
+  window.addEventListener('pageshow', function () { fit(true); setTimeout(function () { fit(false); }, 500); });
   setTimeout(function () { fit(false); }, 500);
   setTimeout(function () { fit(false); }, 1500);
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(true); }, 300); });

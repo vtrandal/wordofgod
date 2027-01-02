@@ -836,6 +836,11 @@ class Converter:
         if self.first_screen:
             # the title and the tract's text fill the first screen; the references begin one screen down
             body_html = "\n".join(head) + "\n\n" + content
+            # the title and the References heading link to each other, so a reader who has lost the
+            # top of page 1 (as after the Google app's pull-to-refresh) can tap back to it
+            body_html = body_html.replace("<main>", '<main>\n<a id="top"></a>', 1)
+            body_html = re.sub(r"<h1>(.*?)</h1>", r'<h1><a href="#references" style="color:inherit">\1</a></h1>', body_html, count=1, flags=re.S)
+            body_html = body_html.replace('<h2 id="references">References</h2>', '<h2 id="references"><a href="#top" style="color:inherit">References</a></h2>', 1)
             i = body_html.index("<header>")
             j = body_html.find('<h2 id="references">')
             if j > i:

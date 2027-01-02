@@ -60,6 +60,14 @@ A tract that tells, in the order the events happened, how salvation moved from I
 
 A short tract. The literal new covenant belongs to the remnant of Jacob. The body of Christ is blessed with all spiritual blessings in heavenly places and lacks nothing, for we are complete in him, where Jew and Gentile are one until the fulness of the Gentiles be come in. Then God will resume fulfilling his promises to the remnant of Jacob, writing his law in their hearts that they may walk in his statutes. For us, in the dispensation of the grace of God, God writes the epistle of Christ on our hearts. Every sentence is drawn from the King James Version, and each link in the paragraphs and the reference list jumps back and forth.
 
+## "Ye Are Complete in Him"
+
+- [Read online](Ye-Are-Complete-in-Him.html) (best for phones and for listening)
+- [Read the PDF](Ye-Are-Complete-in-Him.pdf)
+- [LaTeX source](Ye-Are-Complete-in-Him.tex)
+
+A one-paragraph tract in four sentences, in the author's words with fragments of the King James Version set within them. The literal new covenant belongs to the remnant of Jacob. The body of Christ is complete in him and lacks nothing, where Jew and Gentile are one until the fulness of the Gentiles be come in. Then God will resume fulfilling his promises to the remnant of Jacob, writing his law in their hearts that they may walk in his statutes, while for us in the dispensation of the grace of God he writes the epistle of Christ on our hearts.
+
 ## Rebuilding the online editions
 
 Each HTML page is generated from its paper's LaTeX source. After editing a paper, run the converter on it, for example:

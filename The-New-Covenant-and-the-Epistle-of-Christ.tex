@@ -25,10 +25,15 @@
 \fancyfoot[C]{\thepage}
 \fancyfoot[R]{January 1, 2027}
 \setlength{\headheight}{14pt}
-\newcommand{\refgroup}[2]{\item[]\hskip-\leftmargin\hypertarget{refs-#1}{}#1.~\hyperlink{sec-#1}{$\uparrow$~\underline{#2}}}
+% \brkul underlines each word separately so a long heading can wrap at the margin
+\makeatletter
+\newcommand{\brkul}[1]{\brkul@a#1 \@nil}
+\def\brkul@a#1 #2\@nil{\underline{\vphantom{Tgy}#1}\ifx\relax#2\relax\else\ \brkul@a#2\@nil\fi}
+\makeatother
+\newcommand{\refgroup}[2]{\item[]\hskip-\leftmargin\hypertarget{refs-#1}{}#1.~\hyperlink{sec-#1}{$\uparrow$~\brkul{#2}}}
 \newcommand{\versesize}{\footnotesize}
 \newcommand{\topic}[1]{{\versesize #1}}
-\newcommand{\sechead}[2]{\hypertarget{sec-#1}{}#1.~\hyperlink{refs-#1}{$\downarrow$~\underline{#2}}}
+\newcommand{\sechead}[2]{\hypertarget{sec-#1}{}#1.~\hyperlink{refs-#1}{$\downarrow$~\brkul{#2}}}
 \begin{document}
 \raggedright
 
@@ -58,7 +63,7 @@
 \sechead{V}{For us, in the dispensation of the grace of God, God writes the epistle of Christ on our hearts}.\\
 \cite{r6} Paul wrote of \hyperlink{refverse-6a}{\textsuperscript{a}}``the dispensation of the grace of God which is given me to you-ward.'' What is written on our hearts is Christ, not the law: \hyperlink{refverse-6b}{\textsuperscript{b}}``ye are manifestly declared to be the epistle of Christ ministered by us, written not with ink, but with the Spirit of the living God; not in tables of stone, but in fleshy tables of the heart,'' for \hyperlink{refverse-6c}{\textsuperscript{c}}``ye are not under the law, but under grace.'' The epistle of Christ changes us into Christ's own likeness: \hyperlink{refverse-6d}{\textsuperscript{d}}``we all, with open face beholding as in a glass the glory of the Lord, are changed into the same image from glory to glory, even as by the Spirit of the Lord.''
 
-\newpage
+\bigskip
 \begin{thebibliography}{6}
 \refgroup{I}{The literal new covenant belongs to the remnant of Jacob}
 \bibitem{r1} \hypertarget{refverse-1a}{\textsuperscript{a}Jeremiah 31:31 --- \topic{Behold, the days come, saith the LORD, that I will make a new covenant with the house of Israel, and with the house of Judah:}}\\

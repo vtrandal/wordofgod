@@ -169,7 +169,8 @@ def plain_text(fragment):
 
 # With "% html: first-screen", the title and the tract's text fill the first screen of the
 # device, like page 1 of the PDF, and the references begin one screen down. The text's type
-# grows to fill the screen, but never below the normal size or above one third larger.
+# grows to fill the screen, but never below the normal size or above one third larger. It is
+# sized once for the screen's width, so scrolling (Safari hiding its bars) does not resize it.
 FIRST_SCREEN_CSS = """
 .first-screen { min-height: 100vh; min-height: 100svh; }
 .fs-inner { padding-bottom: 1rem; }"""
@@ -178,9 +179,17 @@ FIRST_SCREEN_JS = """<script>
 (function () {
   var s = document.querySelector('.first-screen'), inner = s && s.querySelector('.fs-inner');
   if (!inner) return;
-  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 4 / 3;
-  function fit() {
-    var h = window.innerHeight, lo = base, hi = max, best = base;
+  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 4 / 3, lastW = 0;
+  // measure the small viewport (Safari with its bars showing), which does not change while
+  // scrolling, so the text is sized once and does not resize as the bars hide and show
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  function fit(force) {
+    var w = window.innerWidth;
+    if (!force && w === lastW) return;
+    lastW = w;
+    var h = probe.offsetHeight, lo = base, hi = max, best = base;
     inner.style.fontSize = base + 'px';
     if (inner.offsetHeight > h) return;
     for (var i = 0; i < 12; i++) {
@@ -190,10 +199,10 @@ FIRST_SCREEN_JS = """<script>
     }
     inner.style.fontSize = best + 'px';
   }
-  fit();
-  window.addEventListener('resize', fit);
-  window.addEventListener('orientationchange', fit);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  fit(true);
+  window.addEventListener('resize', function () { fit(false); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { fit(true); }, 300); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(true); });
 })();
 </script>
 """

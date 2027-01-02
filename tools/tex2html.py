@@ -166,6 +166,38 @@ def plain_text(fragment):
 # list gets a link back: the reference number [n] and each superscript letter in the
 # reference list jump back to the place in the paragraphs that pointed to them, so a
 # reader can go back and forth between the paragraphs and the references.
+
+# With "% html: first-screen", the title and the tract's text fill the first screen of the
+# device, like page 1 of the PDF, and the references begin one screen down. The text's type
+# grows to fill the screen, but never below the normal size or above one third larger.
+FIRST_SCREEN_CSS = """
+.first-screen { min-height: 100vh; min-height: 100svh; }
+.fs-inner { padding-bottom: 1rem; }"""
+
+FIRST_SCREEN_JS = """<script>
+(function () {
+  var s = document.querySelector('.first-screen'), inner = s && s.querySelector('.fs-inner');
+  if (!inner) return;
+  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 4 / 3;
+  function fit() {
+    var h = window.innerHeight, lo = base, hi = max, best = base;
+    inner.style.fontSize = base + 'px';
+    if (inner.offsetHeight > h) return;
+    for (var i = 0; i < 12; i++) {
+      var m = (lo + hi) / 2;
+      inner.style.fontSize = m + 'px';
+      if (inner.offsetHeight <= h) { best = m; lo = m; } else { hi = m; }
+    }
+    inner.style.fontSize = best + 'px';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+"""
+
 def add_back_links(content):
     def mark_source(m):
         target = m.group(1)
@@ -218,6 +250,7 @@ class Converter:
         self.back_links = bool(re.search(r"^%\s*html:\s*back-links\s*$", tex, re.M))
         self.title_only = bool(re.search(r"^%\s*html:\s*title-only\s*$", tex, re.M))
         self.pdf_link_at_end = bool(re.search(r"^%\s*html:\s*pdf-link-at-end\s*$", tex, re.M))
+        self.first_screen = bool(re.search(r"^%\s*html:\s*first-screen\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
         preamble, sep, rest = tex.partition("\\begin{document}")
@@ -714,6 +747,7 @@ class Converter:
             "<head>",
             '<meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width, initial-scale=1">',
+            *(['<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-status-bar-style" content="default">'] if self.first_screen else []),
             f"<title>{full_title}</title>",
             f'<meta name="author" content="{html.escape(self.author)}">',
         ]
@@ -721,7 +755,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\nol.refs li.back::before { content: none; }\nol.refs li.back > a.num { margin-right: 0.3em; }" if self.back_links else "") + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\nbody { margin-top: 0; }\nmain { padding-top: 0; }\nheader { margin-top: 0; margin-bottom: 0.75rem; }\nh1 { font-size: 1.5rem; margin: 0; padding-top: 0; text-decoration: underline; }" if self.title_only else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\nol.refs li.back::before { content: none; }\nol.refs li.back > a.num { margin-right: 0.3em; }" if self.back_links else "") + ("\na { text-decoration: none; }" if self.no_link_underline else "") + (FIRST_SCREEN_CSS if self.first_screen else "") + ("\nbody { margin-top: 0; }\nmain { padding-top: 0; }\nheader { margin-top: 0; margin-bottom: 0.75rem; }\nh1 { font-size: 1.5rem; margin: 0; padding-top: 0; text-decoration: underline; }" if self.title_only else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",
@@ -743,7 +777,15 @@ class Converter:
         ]
         if abstract:
             head.append('<section class="abstract">\n' + self.resolve("\n".join(abstract)) + "\n</section>")
-        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + ("\n\n" + formats if self.pdf_link_at_end else "") + "\n\n</article>\n</main>\n" + (LANDED_JS if self.highlight_targets else "") + "</body>\n</html>\n"
+        if self.first_screen:
+            # the title and the tract's text fill the first screen; the references begin one screen down
+            body_html = "\n".join(head) + "\n\n" + content
+            i = body_html.index("<header>")
+            j = body_html.find('<h2 id="references">')
+            if j > i:
+                body_html = body_html[:i] + '<section class="first-screen"><div class="fs-inner">\n' + body_html[i:j] + '</div></section>\n\n' + body_html[j:]
+            head, content = [body_html], ""
+        return "\n".join(head) + "\n\n" + ("" if self.no_contents else self.toc_html() + "\n\n") + content + ("\n\n" + formats if self.pdf_link_at_end else "") + "\n\n</article>\n</main>\n" + (LANDED_JS if self.highlight_targets else "") + (FIRST_SCREEN_JS if self.first_screen else "") + "</body>\n</html>\n"
 
 
 def main():

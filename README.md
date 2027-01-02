@@ -52,6 +52,14 @@ The same paper as Faith Comes by Hearing, told in fragments of the author's own 
 
 A tract that tells, in the order the events happened, how salvation moved from Israel's kingdom gospel to the gospel given to the body of Christ. Christ came exclusively to Israel, and salvation was through Israel and Israel's King. The twelve preached the kingdom, and the great commission sent the Jews to tell the world that their King had come. Israel's leaders rejected their risen Lord, the mystery was revealed to Paul, and the salvation of God was sent to the Gentiles to provoke Israel to jealousy, while the new covenant and its kingdom remain Israel's. The great commission is not binding on the body of Christ, which has the word of reconciliation. Every sentence is drawn from the King James Version, and each letter links to its verse in the reference list.
 
+## The New Covenant and the Epistle of Christ
+
+- [Read online](The-New-Covenant-and-the-Epistle-of-Christ.html) (best for phones and for listening)
+- [Read the PDF](The-New-Covenant-and-the-Epistle-of-Christ.pdf)
+- [LaTeX source](The-New-Covenant-and-the-Epistle-of-Christ.tex)
+
+A short tract. The literal new covenant belongs to the remnant of Jacob. The body of Christ is blessed with all spiritual blessings in heavenly places and lacks nothing, for we are complete in him, where Jew and Gentile are one until the fulness of the Gentiles be come in. Then God will resume fulfilling his promises to the remnant of Jacob, writing his law in their hearts that they may walk in his statutes. For us, in the dispensation of the grace of God, God writes the epistle of Christ on our hearts. Every sentence is drawn from the King James Version, and each link in the paragraphs and the reference list jumps back and forth.
+
 ## Rebuilding the online editions
 
 Each HTML page is generated from its paper's LaTeX source. After editing a paper, run the converter on it, for example:

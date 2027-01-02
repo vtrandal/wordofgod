@@ -179,6 +179,7 @@ FIRST_SCREEN_JS = """<script>
 (function () {
   var s = document.querySelector('.first-screen'), inner = s && s.querySelector('.fs-inner');
   if (!inner) return;
+  var main = document.querySelector('main') || document.body;
   var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 4 / 3, lastW = 0;
   // measure the small viewport (Safari with its bars showing), which does not change while
   // scrolling, so the text is sized once and does not resize as the bars hide and show
@@ -191,6 +192,7 @@ FIRST_SCREEN_JS = """<script>
     lastW = w;
     var h = probe.offsetHeight, lo = base, hi = max, best = base;
     inner.style.fontSize = base + 'px';
+    main.style.fontSize = '';
     if (inner.offsetHeight > h) return;
     for (var i = 0; i < 12; i++) {
       var m = (lo + hi) / 2;
@@ -198,6 +200,8 @@ FIRST_SCREEN_JS = """<script>
       if (inner.offsetHeight <= h) { best = m; lo = m; } else { hi = m; }
     }
     inner.style.fontSize = best + 'px';
+    // the references below take the same size as the text, so they do not look small beside it
+    main.style.fontSize = best + 'px';
   }
   fit(true);
   window.addEventListener('resize', function () { fit(false); });

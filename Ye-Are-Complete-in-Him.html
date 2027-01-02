@@ -139,12 +139,11 @@ document.addEventListener("click", function (e) {
   var probe = document.createElement('div');
   probe.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
   document.body.appendChild(probe);
-  // the visible height: the smallest of the small viewport, the window and the visual viewport,
-  // because in-app browsers (Messenger, Facebook) can report a small viewport taller than what shows
+  // the visible height: the smaller of the small viewport and the window, because in-app browsers
+  // (Messenger, Facebook) can report a small viewport taller than what shows. The visual viewport
+  // is not used: it shrinks while Safari's page is pulled down or zoomed, which is not a new screen
   function visible() {
-    var h = Math.min(probe.offsetHeight, window.innerHeight);
-    if (window.visualViewport) h = Math.min(h, window.visualViewport.height);
-    return Math.floor(h);
+    return Math.floor(Math.min(probe.offsetHeight, window.innerHeight));
   }
   // the text is fitted to the smallest visible height seen since the page was opened (or
   // reopened), after the browser has settled. A toolbar appearing later (Messenger, or Safari
@@ -154,9 +153,21 @@ document.addEventListener("click", function (e) {
   function fit(force) {
     var w = window.innerWidth, vh = visible();
     if (force || w !== lastW) { lastW = w; usedH = vh; }
-    else if (vh < usedH) { usedH = vh; }
+    else if (vh < usedH) {
+      // a smaller height counts only if it lasts (a toolbar that stays), not while the page is
+      // being pulled or bounced past the top
+      clearTimeout(pending);
+      pending = setTimeout(function () {
+        if (window.scrollY >= 0 && visible() < usedH) { usedH = visible(); apply(); }
+      }, 400);
+      return;
+    }
     else return;
-    vh = usedH;
+    apply();
+  }
+  var pending;
+  function apply() {
+    var vh = usedH;
     var h = vh, lo = min, hi = max, best = min;
     inner.style.fontSize = base + 'px';
     inner.style.lineHeight = '';
@@ -174,10 +185,11 @@ document.addEventListener("click", function (e) {
     while (inner.offsetHeight > h && parseFloat(inner.style.lineHeight) > lh) inner.style.lineHeight = (parseFloat(inner.style.lineHeight) - 0.5) + 'px';
     // the references below take the same size as the text, so they do not look small beside it
     main.style.fontSize = Math.max(best, base) + 'px';
+    // page 1 is exactly the fitted height, so the space before the references stays the same
+    s.style.minHeight = h + 'px';
   }
   fit(true);
   window.addEventListener('resize', function () { fit(false); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { fit(false); });
   // reopening the page (going back to it in Messenger) restores it from memory; fit it again
   function settle() { setTimeout(function () { fit(true); }, 700); }
   window.addEventListener('pageshow', function () { fit(true); settle(); });

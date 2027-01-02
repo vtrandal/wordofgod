@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+% html: no-link-underline
+% html: silent-superscripts
+% html: flush-references
+% html: no-contents
+% html: highlight-targets
+% html: back-links
+\usepackage[utf8]{inputenc}
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage{charter}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[none]{hyphenat}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\newcommand{\doctitle}{``Ye Are Complete in Him''}
+\newcommand{\docsubtitle}{Colossians 2:10}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{Randal, V.}
+\fancyhead[R]{\doctitle}
+\fancyfoot[C]{\thepage}
+\fancyfoot[R]{January 1, 2027}
+\setlength{\headheight}{14pt}
+% \brkul underlines each word separately so a long heading can wrap at the margin
+\makeatletter
+\newcommand{\brkul}[1]{\brkul@a#1 \@nil}
+\def\brkul@a#1 #2\@nil{\underline{\vphantom{Tgy}#1}\ifx\relax#2\relax\else\ \brkul@a#2\@nil\fi}
+\makeatother
+\newcommand{\refgroup}[2]{\item[]\hskip-\leftmargin\hypertarget{refs-#1}{}#1.~\hyperlink{sec-#1}{$\uparrow$~\brkul{#2}}}
+\newcommand{\versesize}{\footnotesize}
+\newcommand{\topic}[1]{{\versesize #1}}
+\newcommand{\sechead}[2]{\hypertarget{sec-#1}{}#1.~\hyperlink{refs-#1}{$\downarrow$~\brkul{#2}}}
+\begin{document}
+\raggedright
+
+\begin{center}
+{\LARGE\bfseries \doctitle\par}
+\vspace{0.2em}
+{\Large \docsubtitle\par}
+\vspace{0.5em}
+{\large Vincent Randal\par}
+\vspace{0.2em}
+{January 1, 2027\par}
+\end{center}
+
+\cite{r1} The literal new covenant, which God will make \hyperlink{refverse-1a}{\textsuperscript{a}}``with the house of Israel, and with the house of Judah,'' belongs to the remnant of Jacob, for \hyperlink{refverse-1b}{\textsuperscript{b}}``the remnant of Jacob shall be in the midst of many people,'' and God says, \hyperlink{refverse-1c}{\textsuperscript{c}}``this is my covenant unto them, when I shall take away their sins.'' \cite{r2} As members of the body of Christ, we are blessed \hyperlink{refverse-2a}{\textsuperscript{a}}``with all spiritual blessings in heavenly places in Christ''; \hyperlink{refverse-2b}{\textsuperscript{b}}``ye are complete in him''; we lack nothing in Christ, where Jew and Gentile are one, for \hyperlink{refverse-2c}{\textsuperscript{c}}``ye are all one in Christ Jesus,'' and he \hyperlink{refverse-2d}{\textsuperscript{d}}``hath made both one,'' \hyperlink{refverse-2e}{\textsuperscript{e}}``until the fulness of the Gentiles be come in.'' \cite{r3} Then God will resume fulfilling his promises to the remnant of Jacob: \hyperlink{refverse-3a}{\textsuperscript{a}}``I will put my law in their inward parts, and write it in their hearts,'' that they may \hyperlink{refverse-3b}{\textsuperscript{b}}``walk in my statutes.'' \cite{r4} For us in \hyperlink{refverse-4a}{\textsuperscript{a}}``the dispensation of the grace of God which is given me to you-ward,'' God writes the epistle of Christ on our hearts: \hyperlink{refverse-4b}{\textsuperscript{b}}``ye are manifestly declared to be the epistle of Christ,'' \hyperlink{refverse-4b}{\textsuperscript{b}}``written not with ink, but with the Spirit of the living God; not in tables of stone, but in fleshy tables of the heart.''
+
+\begin{thebibliography}{4}
+\bibitem{r1} \hypertarget{refverse-1a}{\textsuperscript{a}Jeremiah 31:31 --- \topic{Behold, the days come, saith the LORD, that I will make a new covenant with the house of Israel, and with the house of Judah:}}\\
+\hypertarget{refverse-1b}{\textsuperscript{b}Micah 5:7 --- \topic{And the remnant of Jacob shall be in the midst of many people as a dew from the LORD, as the showers upon the grass, that tarrieth not for man, nor waiteth for the sons of men.}}\\
+Micah 5:8 --- \topic{And the remnant of Jacob shall be among the Gentiles in the midst of many people as a lion among the beasts of the forest, as a young lion among the flocks of sheep: who, if he go through, both treadeth down, and teareth in pieces, and none can deliver.}\\
+Romans 11:26 --- \topic{And so all Israel shall be saved: as it is written, There shall come out of Sion the Deliverer, and shall turn away ungodliness from Jacob:}\\
+\hypertarget{refverse-1c}{\textsuperscript{c}Romans 11:27 --- \topic{For this is my covenant unto them, when I shall take away their sins.}}
+\bibitem{r2} \hypertarget{refverse-2a}{\textsuperscript{a}Ephesians 1:3 --- \topic{Blessed be the God and Father of our Lord Jesus Christ, who hath blessed us with all spiritual blessings in heavenly places in Christ:}}\\
+\hypertarget{refverse-2b}{\textsuperscript{b}Colossians 2:10 --- \topic{And ye are complete in him, which is the head of all principality and power:}}\\
+\hypertarget{refverse-2c}{\textsuperscript{c}Galatians 3:28 --- \topic{There is neither Jew nor Greek, there is neither bond nor free, there is neither male nor female: for ye are all one in Christ Jesus.}}\\
+\hypertarget{refverse-2d}{\textsuperscript{d}Ephesians 2:14 --- \topic{For he is our peace, who hath made both one, and hath broken down the middle wall of partition between us;}}\\
+Ephesians 2:15 --- \topic{Having abolished in his flesh the enmity, even the law of commandments contained in ordinances; for to make in himself of twain one new man, so making peace;}\\
+Ephesians 2:16 --- \topic{And that he might reconcile both unto God in one body by the cross, having slain the enmity thereby:}\\
+\hypertarget{refverse-2e}{\textsuperscript{e}Romans 11:25 --- \topic{For I would not, brethren, that ye should be ignorant of this mystery, lest ye should be wise in your own conceits; that blindness in part is happened to Israel, until the fulness of the Gentiles be come in.}}
+\bibitem{r3} \hypertarget{refverse-3a}{\textsuperscript{a}Jeremiah 31:33 --- \topic{But this shall be the covenant that I will make with the house of Israel; After those days, saith the LORD, I will put my law in their inward parts, and write it in their hearts; and will be their God, and they shall be my people.}}\\
+\hypertarget{refverse-3b}{\textsuperscript{b}Ezekiel 36:27 --- \topic{And I will put my spirit within you, and cause you to walk in my statutes, and ye shall keep my judgments, and do them.}}
+\bibitem{r4} \hypertarget{refverse-4a}{\textsuperscript{a}Ephesians 3:2 --- \topic{If ye have heard of the dispensation of the grace of God which is given me to you-ward:}}\\
+\hypertarget{refverse-4b}{\textsuperscript{b}2 Corinthians 3:3 --- \topic{Forasmuch as ye are manifestly declared to be the epistle of Christ ministered by us, written not with ink, but with the Spirit of the living God; not in tables of stone, but in fleshy tables of the heart.}}
+\end{thebibliography}
+\enlargethispage{2\baselineskip}
+
+Scripture is quoted from the King James Version.
+
+\end{document}

@@ -161,6 +161,44 @@ def plain_text(fragment):
     return html.unescape(re.sub(r"<[^>]+>", "", fragment))
 
 
+
+# With "% html: back-links", every in-page link from the paragraphs to the reference
+# list gets a link back: the reference number [n] and each superscript letter in the
+# reference list jump back to the place in the paragraphs that pointed to them, so a
+# reader can go back and forth between the paragraphs and the references.
+def add_back_links(content):
+    def mark_source(m):
+        target = m.group(1)
+        if target in seen:
+            return m.group(0)
+        seen.add(target)
+        return m.group(0).replace("<a ", f'<a id="from-{target}" ', 1)
+    seen = set()
+    content = re.sub(r'<a href="#((?:ref-r|refverse-)[^"]+)"[^>]*>', mark_source, content)
+    # reference letters: <span id="refverse-1a"><sup ...></sup> -> link the sup back
+    def back_letter(m):
+        t = m.group(1)
+        if t not in seen:
+            return m.group(0)
+        return f'<span id="{t}"><a href="#from-{t}" aria-hidden="true" tabindex="-1">{m.group(2)}</a>'
+    content = re.sub(r'<span id="(refverse-[^"]+)">(<sup [^>]*></sup>)', back_letter, content)
+    # where the reference entry itself links elsewhere (a companion page), the letter
+    # becomes the link back and the rest of the entry keeps its own link
+    def back_letter_linked(m):
+        t, href, sup = m.group(1), m.group(2), m.group(3)
+        if t not in seen:
+            return m.group(0)
+        return f'<span id="{t}"><a href="#from-{t}" aria-hidden="true" tabindex="-1">{sup}</a><a href="{href}">'
+    content = re.sub(r'<span id="(refverse-[^"]+)"><a href="([^"#][^"]*)">(<sup [^>]*></sup>)', back_letter_linked, content)
+    # reference numbers: <li id="ref-rN"> -> a visible [N] that links back
+    def back_num(m):
+        t, n = m.group(1), m.group(2)
+        if t not in seen:
+            return m.group(0)
+        return f'<li id="{t}" class="back"><a href="#from-{t}" class="num mark" aria-hidden="true" tabindex="-1" data-mark="[{n}]"></a>'
+    content = re.sub(r'<li id="(ref-r(\d+))">', back_num, content)
+    return content
+
 class Converter:
     def __init__(self, tex, pdf_name, version_def=""):
         # a paper can ask for links without underlines with the comment line
@@ -177,6 +215,7 @@ class Converter:
         # so the reader can see the destination at once
         self.highlight_targets = bool(re.search(r"^%\s*html:\s*highlight-targets\s*$", tex, re.M))
         self.silent_sup = bool(re.search(r"^%\s*html:\s*silent-superscripts\s*$", tex, re.M))
+        self.back_links = bool(re.search(r"^%\s*html:\s*back-links\s*$", tex, re.M))
         self.pdf_name = pdf_name
         tex = strip_comments(tex)
         preamble, sep, rest = tex.partition("\\begin{document}")
@@ -217,6 +256,13 @@ class Converter:
         self.sub = 0
 
     # ---- inline text ---------------------------------------------------
+
+    def numeral(self, num):
+        """A heading's Roman numeral, drawn by the stylesheet when the paper asks for
+        silent marks, so Speak Selection does not read it; otherwise plain text."""
+        if self.silent_sup:
+            return f'<span class="mark" aria-hidden="true" data-mark="{num}."></span>'
+        return f"<span>{num}.</span>"
 
     def arrow(self, ch):
         """An arrow drawn by the stylesheet when the paper asks for silent marks,
@@ -306,7 +352,7 @@ class Converter:
             if m:
                 tail, i = ".", i + m.end()
             row = "display:flex;gap:0.3em"
-            out.append(f'<span id="sec-{num}" class="sechead" style="{row}"><span>{num}.</span>'
+            out.append(f'<span id="sec-{num}" class="sechead" style="{row}">{self.numeral(num)}'
                        f'<a href="#refs-{num}" style="{row}">{self.arrow(DOWN)}<span><u>{self.inline(title)}</u>{tail}</span></a></span>')
         elif name == "topic":
             # \topic{phrase}: the descriptive phrase after a reference, in smaller type
@@ -552,7 +598,7 @@ class Converter:
                     # A flex row, as for the section headings, so a wrapped heading lines up
                     # under the start of its own text with the same spacing after the numeral
                     row = "display:flex;gap:0.3em"
-                    parts.append(f'<h3 class="refgroup" id="refs-{num}" style="{row}"><span>{num}.</span><a href="#sec-{num}" style="{row}">'
+                    parts.append(f'<h3 class="refgroup" id="refs-{num}" style="{row}">{self.numeral(num)}<a href="#sec-{num}" style="{row}">'
                                  f'{self.arrow(UP)}<span><u>{title}</u></span></a></h3>')
                 else:
                     title = self.inline(args[0])
@@ -589,7 +635,13 @@ class Converter:
             for key in (k.strip() for k in m.group(1).split(",")):
                 if key not in self.cites:
                     raise ConversionError(f"undefined \\cite{{{key}}}")
-                links.append(f'<a href="#ref-{html.escape(key)}">{self.cites[key]}</a>')
+                if self.silent_sup:
+                    # drawn by the stylesheet, so Speak Selection does not read the number
+                    links.append(f'<a href="#ref-{html.escape(key)}" class="mark" aria-hidden="true" tabindex="-1" data-mark="[{self.cites[key]}]"></a>')
+                else:
+                    links.append(f'<a href="#ref-{html.escape(key)}">{self.cites[key]}</a>')
+            if self.silent_sup:
+                return ", ".join(links)
             return "[" + ", ".join(links) + "]"
 
         text = re.sub("\x00REF:([^\x00]*)\x00", ref, text)
@@ -630,6 +682,8 @@ class Converter:
 
         self.blocks(body)
         content = self.resolve("\n\n".join(self.out))
+        if self.back_links:
+            content = add_back_links(content)
 
         def macro(name, fallback=""):
             """A preamble macro's text, or else a line of the cover."""
@@ -665,7 +719,7 @@ class Converter:
             head.append(f'<meta name="description" content="{html.escape(first_sentence)}">')
         head += [
             f'<link rel="alternate" type="application/pdf" href="{pdf}">',
-            f"<style>\n{CSS}" + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
+            f"<style>\n{CSS}" + ("\nol.refs li.back::before { content: none; }\nol.refs li.back > a.num { margin-right: 0.3em; }" if self.back_links else "") + ("\na { text-decoration: none; }" if self.no_link_underline else "") + ("\n.mark::before { content: attr(data-mark); }\n.mark { user-select: none; -webkit-user-select: none; }" if self.silent_sup else "") + ("\nol.refs li { padding-left: 0; }\nol.refs li::before { position: static; margin-right: 0.3em; }" if self.flush_refs else "") + ("\n:target, .landed { background: rgba(255, 210, 0, 0.3); border-radius: 3px; scroll-margin-top: 1rem; }" if self.highlight_targets else "") + "\n</style>",
             "</head>",
             "<body>",
             "<main>",

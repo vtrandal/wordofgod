@@ -169,8 +169,9 @@ def plain_text(fragment):
 
 # With "% html: first-screen", the title and the tract's text fill the first screen of the
 # device, like page 1 of the PDF, and the references begin one screen down. The text's type
-# grows to fill the screen, but never below the normal size or above twice the normal size. It is
-# sized once for the screen's width, so scrolling (Safari hiding its bars) does not resize it.
+# grows or shrinks to fill the screen, between three quarters of and twice the normal size. It is
+# sized for the visible height and refitted only when the width changes or the visible height
+# shrinks (an in-app browser such as Messenger showing its toolbar), so scrolling does not resize it.
 FIRST_SCREEN_CSS = """
 .first-screen { min-height: 100vh; min-height: 100svh; }
 .fs-inner { padding-bottom: 1rem; }"""
@@ -179,22 +180,33 @@ FIRST_SCREEN_JS = """<script>
 (function () {
   var s = document.querySelector('.first-screen'), inner = s && s.querySelector('.fs-inner');
   if (!inner) return;
-  var main = document.querySelector('main') || document.body;
+  var main = document.querySelector('main') || document.body, min;
   var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 2, lastW = 0;
+  min = base * 0.75;
   // measure the small viewport (Safari with its bars showing), which does not change while
   // scrolling, so the text is sized once and does not resize as the bars hide and show
   var probe = document.createElement('div');
   probe.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
   document.body.appendChild(probe);
+  // the visible height: the smallest of the small viewport, the window and the visual viewport,
+  // because in-app browsers (Messenger, Facebook) can report a small viewport taller than what shows
+  function visible() {
+    var h = Math.min(probe.offsetHeight, window.innerHeight);
+    if (window.visualViewport) h = Math.min(h, window.visualViewport.height);
+    return Math.floor(h);
+  }
+  var usedH = 0;
   function fit(force) {
-    var w = window.innerWidth;
-    if (!force && w === lastW) return;
-    lastW = w;
-    var h = probe.offsetHeight, lo = base, hi = max, best = base;
+    var w = window.innerWidth, vh = visible();
+    // refit when the width changes (rotation) or the visible height shrinks (an in-app browser
+    // showing its toolbar after loading); a growing height (Safari hiding its bars while
+    // scrolling) does not refit, so scrolling never resizes the text
+    if (!force && w === lastW && vh >= usedH) return;
+    lastW = w; usedH = vh;
+    var h = vh, lo = min, hi = max, best = min;
     inner.style.fontSize = base + 'px';
     inner.style.lineHeight = '';
     main.style.fontSize = '';
-    if (inner.offsetHeight > h) return;
     for (var i = 0; i < 12; i++) {
       var m = (lo + hi) / 2;
       inner.style.fontSize = m + 'px';
@@ -207,10 +219,13 @@ FIRST_SCREEN_JS = """<script>
     if (lh && used < h) inner.style.lineHeight = Math.min(lh * h / used, best * 2) + 'px';
     while (inner.offsetHeight > h && parseFloat(inner.style.lineHeight) > lh) inner.style.lineHeight = (parseFloat(inner.style.lineHeight) - 0.5) + 'px';
     // the references below take the same size as the text, so they do not look small beside it
-    main.style.fontSize = best + 'px';
+    main.style.fontSize = Math.max(best, base) + 'px';
   }
   fit(true);
   window.addEventListener('resize', function () { fit(false); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { fit(false); });
+  setTimeout(function () { fit(false); }, 500);
+  setTimeout(function () { fit(false); }, 1500);
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(true); }, 300); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(true); });
 })();

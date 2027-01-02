@@ -110,7 +110,7 @@ BLOCK_RE = re.compile(
       (?P<blank>\n[ \t]*\n\s*)
     | \\begin\{(?P<begin>[a-zA-Z*]+)\}
     | \\(?P<head>section\*?|subsection\*?|paragraph)(?=\s*\{)
-    | \\(?P<cmd>appendix|label|addcontentsline|tableofcontents|newpage|clearpage
+    | \\(?P<cmd>appendix|label|addcontentsline|tableofcontents|newpage|clearpage|bigskip
                |thispagestyle|setlength|renewcommand|newgeometry)(?![a-zA-Z])
     """,
     re.X,
@@ -501,7 +501,7 @@ class Converter:
                         _, pos = read_group(s, pos)
                     if self.last_heading and self.last_heading not in self.toc:
                         self.toc.append(self.last_heading)
-                elif cmd in ("newpage", "clearpage"):
+                elif cmd in ("newpage", "clearpage", "bigskip"):
                     flush()
                 elif cmd == "newgeometry":
                     _, pos = read_group(s, pos)  # page layout only; nothing to show in HTML

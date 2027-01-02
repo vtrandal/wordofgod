@@ -169,7 +169,7 @@ def plain_text(fragment):
 
 # With "% html: first-screen", the title and the tract's text fill the first screen of the
 # device, like page 1 of the PDF, and the references begin one screen down. The text's type
-# grows to fill the screen, but never below the normal size or above one third larger. It is
+# grows to fill the screen, but never below the normal size or above twice the normal size. It is
 # sized once for the screen's width, so scrolling (Safari hiding its bars) does not resize it.
 FIRST_SCREEN_CSS = """
 .first-screen { min-height: 100vh; min-height: 100svh; }
@@ -180,7 +180,7 @@ FIRST_SCREEN_JS = """<script>
   var s = document.querySelector('.first-screen'), inner = s && s.querySelector('.fs-inner');
   if (!inner) return;
   var main = document.querySelector('main') || document.body;
-  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 4 / 3, lastW = 0;
+  var base = parseFloat(getComputedStyle(document.body).fontSize), max = base * 2, lastW = 0;
   // measure the small viewport (Safari with its bars showing), which does not change while
   // scrolling, so the text is sized once and does not resize as the bars hide and show
   var probe = document.createElement('div');
@@ -192,6 +192,7 @@ FIRST_SCREEN_JS = """<script>
     lastW = w;
     var h = probe.offsetHeight, lo = base, hi = max, best = base;
     inner.style.fontSize = base + 'px';
+    inner.style.lineHeight = '';
     main.style.fontSize = '';
     if (inner.offsetHeight > h) return;
     for (var i = 0; i < 12; i++) {
@@ -200,6 +201,11 @@ FIRST_SCREEN_JS = """<script>
       if (inner.offsetHeight <= h) { best = m; lo = m; } else { hi = m; }
     }
     inner.style.fontSize = best + 'px';
+    // the last step in type size leaves part of a line empty at the bottom; open the line
+    // spacing just enough to take it up, so the text reaches the bottom of the screen
+    var lh = parseFloat(getComputedStyle(inner).lineHeight), used = inner.offsetHeight;
+    if (lh && used < h) inner.style.lineHeight = Math.min(lh * h / used, best * 2) + 'px';
+    while (inner.offsetHeight > h && parseFloat(inner.style.lineHeight) > lh) inner.style.lineHeight = (parseFloat(inner.style.lineHeight) - 0.5) + 'px';
     // the references below take the same size as the text, so they do not look small beside it
     main.style.fontSize = best + 'px';
   }
